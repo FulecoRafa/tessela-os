@@ -1,0 +1,35 @@
+#!/bin/sh
+# tessela-session: what the "Tessela" entry in GDM runs. Starts Hyprland
+# with the Tessela desktop's config and, once it exits, stops what the
+# session started (tessela-session.target: adwaita-shell, the polkit agent)
+# and takes its variables back out of the user manager, so a GNOME login
+# after it starts clean.
+#
+# The config is ~/.config/hypr/hyprland.lua when there is one, otherwise the
+# image's. To change it, start from a copy of the image's:
+#   cp -r /usr/share/tessela-os/hypr ~/.config/hypr
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua
+[ -f "$config" ] || config=/usr/share/tessela-os/hypr/hyprland.lua
+
+# The -nvidia image: what Hyprland's wiki asks for on NVIDIA.
+if [ -d /proc/driver/nvidia ]; then
+    export LIBVA_DRIVER_NAME=nvidia
+    export __GLX_VENDOR_LIBRARY_NAME=nvidia
+    export NVD_BACKEND=direct
+fi
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+
+# start-hyprland (Hyprland >= 0.53) restarts Hyprland if it crashes;
+# arguments after -- go to Hyprland.
+if command -v start-hyprland > /dev/null 2>&1; then
+    start-hyprland -- --config "$config"
+else
+    Hyprland --config "$config"
+fi
+status=$?
+
+systemctl --user stop tessela-session.target
+systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE \
+    XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP
+exit $status

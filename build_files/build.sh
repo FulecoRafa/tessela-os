@@ -1,0 +1,91 @@
+#!/bin/bash
+# Runs inside the image build (Containerfile, last stage): adds the Tessela
+# desktop to the base image. /ctx has build_files/ and system_files/, /rpms
+# the RPMs of the first stage.
+set -euxo pipefail
+
+fedora=$(rpm -E %fedora)
+
+# Hyprland left Fedora's repositories in Fedora 43. sdegler/hyprland carries
+# it and its tools (cloned from solopasha's, which stopped at 0.49).
+copr=/etc/yum.repos.d/_copr_sdegler-hyprland.repo
+curl -fsSL -o "$copr" \
+    "https://copr.fedorainfracloud.org/coprs/sdegler/hyprland/repo/fedora-${fedora}/sdegler-hyprland-fedora-${fedora}.repo"
+
+mapfile -t rpms < <(find /rpms -name '*.rpm' \
+    ! -name '*-debuginfo-*' ! -name '*-debugsource-*' ! -name '*.src.rpm')
+
+packages=(
+    "${rpms[@]}"                       # tessela, adwaita-shell
+    # The compositor and its pieces (COPR)
+    hyprland
+    hyprlock                           # lock screen (hypridle runs it)
+    hypridle
+    hyprpolkitagent                    # GNOME's agent lives in gnome-shell
+    hyprshutdown
+    xdg-desktop-portal-hyprland        # screen sharing, screenshots
+    xdg-desktop-portal-gtk             # file chooser for the hyprland portal
+    # adwaita-shell does not draw notification popups yet (NEEDS.md)
+    mako
+    # What the config binds
+    fuzzel grim slurp wl-clipboard playerctl
+    # What adwaita-services runs (most already in Bazzite)
+    pipewire-utils wireplumber NetworkManager bluez brightnessctl
+    cascadia-mono-fonts
+)
+dnf5 -y install "${packages[@]}"
+
+# Off from here: Hyprland comes with the next image, not with a dnf on the
+# installed system. `rpm-ostree install` with --enablerepo still finds it.
+sed -i 's/^enabled=1/enabled=0/' "$copr"
+
+# adwaita-shell's theme asks for "CaskaydiaCove Nerd Font", which Fedora does
+# not ship. Pinned, and checked.
+nerd_fonts=v3.4.0
+nerd_sha256=804b3d311665a059140466fe142cc76cf14ef0695b7c4d3a174f7f8fba46b6e3
+curl -fsSL -o /tmp/CascadiaCode.tar.xz \
+    "https://github.com/ryanoasis/nerd-fonts/releases/download/${nerd_fonts}/CascadiaCode.tar.xz"
+echo "${nerd_sha256}  /tmp/CascadiaCode.tar.xz" | sha256sum -c -
+install -d /usr/share/fonts/caskaydia-cove-nerd
+tar -xJf /tmp/CascadiaCode.tar.xz -C /usr/share/fonts/caskaydia-cove-nerd --wildcards 'CaskaydiaCoveNerdFont-*.ttf'
+fc-cache -f /usr/share/fonts/caskaydia-cove-nerd
+
+# The session's files: tessela-session, the GDM entry, the user target, the
+# Hyprland config.
+cp -a /ctx/system_files/. /
+
+# GDM would also list Hyprland's own entry, which starts it with a generated
+# config and none of the desktop. The Tessela entry is the one to use.
+rm -f /usr/share/wayland-sessions/hyprland.desktop /usr/share/wayland-sessions/hyprland-uwsm.desktop
+
+# Bazzite's tools (ujust, the rebase and rollback helpers) read which image
+# this is from image-info.json.
+info=/usr/share/ublue-os/image-info.json
+if [ -f "$info" ]; then
+    python3 -I - "$info" <<'EOF'
+import json, os, sys
+path = sys.argv[1]
+with open(path) as f:
+    info = json.load(f)
+info["image-name"] = os.environ["IMAGE_NAME"]
+info["image-vendor"] = os.environ["IMAGE_VENDOR"]
+info["image-ref"] = os.environ["IMAGE_REF"]
+with open(path, "w") as f:
+    json.dump(info, f, indent=2)
+    f.write("\n")
+EOF
+fi
+
+# Nothing is enabled: adwaita-shell, the polkit agent and the rest start from
+# tessela-session.target, which only the Tessela session starts. Enabling
+# them for graphical-session.target would start them under GNOME too.
+
+# The Hyprland config parses (Lua, no display needed). Hyprland refuses root
+# and wants XDG_RUNTIME_DIR; as root with --i-am-really-stupid it segfaults.
+# `nobody` already exists, so the check adds no user to the image.
+rt=$(mktemp -d)
+chown nobody: "$rt"
+chmod 700 "$rt"
+runuser -u nobody -- env XDG_RUNTIME_DIR="$rt" HOME="$rt" \
+    Hyprland --verify-config --config /usr/share/tessela-os/hypr/hyprland.lua
+rm -rf "$rt"

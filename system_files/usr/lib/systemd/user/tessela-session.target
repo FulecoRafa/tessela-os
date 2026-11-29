@@ -1,0 +1,13 @@
+# The Tessela session (Hyprland), started by session-start and stopped by
+# tessela-session when Hyprland exits. It brings up graphical-session.target,
+# so units that are PartOf= it (adwaita-shell.service) stop with it.
+#
+# The units below are wanted here, not enabled for graphical-session.target:
+# that target is reached under GNOME too, and these belong to Tessela only.
+[Unit]
+Description=Tessela desktop session (Hyprland)
+Documentation=man:systemd.special(7)
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target
+Wants=adwaita-shell.service hyprpolkitagent.service

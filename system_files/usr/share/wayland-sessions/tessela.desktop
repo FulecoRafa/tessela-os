@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Tessela
+Comment=Hyprland with adwaita-shell, built on tessela
+Exec=/usr/bin/tessela-session
+TryExec=/usr/bin/Hyprland
+Type=Application
+DesktopNames=Hyprland;Tessela
+Keywords=tiling;wayland;compositor;tessela;

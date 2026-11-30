@@ -1,0 +1,29 @@
+#!/bin/sh
+# Run by hyprland.lua: the Tessela session shows the wallpaper chosen for GNOME
+# (Settings → Appearance), with hyprpaper. GNOME's choice can be a dynamic
+# wallpaper (an XML of images by time of day), in which case the first image
+# in it is used. Changing it in GNOME applies here at the next login.
+scheme=$(gsettings get org.gnome.desktop.interface color-scheme)
+key=picture-uri
+[ "$scheme" = "'prefer-dark'" ] && key=picture-uri-dark
+uri=$(gsettings get org.gnome.desktop.background "$key")
+path=$(python3 -I -c 'import sys, urllib.parse as u; print(u.unquote(u.urlparse(sys.argv[1].strip("\x27")).path))' "$uri")
+
+case $path in
+*.xml) path=$(sed -n 's:.*<file>\(.*\)</file>.*:\1:p' "$path" | head -n 1) ;;
+esac
+[ -f "$path" ] || path=/usr/share/backgrounds/convergence.jxl
+
+dir=${XDG_RUNTIME_DIR:?}/tessela-os
+mkdir -p "$dir"
+cat > "$dir/hyprpaper.conf" <<EOF
+splash = false
+ipc = true
+
+wallpaper {
+    monitor =
+    path = $path
+    fit_mode = cover
+}
+EOF
+exec hyprpaper -c "$dir/hyprpaper.conf"

@@ -9,6 +9,7 @@ local mod = "SUPER"
 local terminal    = "sh -c 'command -v ghostty >/dev/null && exec ghostty || exec ptyxis --new-window'"
 local fileManager = "nautilus --new-window"
 local launcher    = "fuzzel"
+local clipboard   = "sh -c 'cliphist list | fuzzel --dmenu --prompt \"󰅌  \" | cliphist decode | wl-copy'"
 
 local shots = "d=\"$(xdg-user-dir PICTURES)/Screenshots\"; mkdir -p \"$d\"; f=\"$d/$(date +%Y-%m-%d_%H-%M-%S).png\""
 
@@ -16,6 +17,7 @@ local shots = "d=\"$(xdg-user-dir PICTURES)/Screenshots\"; mkdir -p \"$d\"; f=\"
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mod .. " + E",      hl.dsp.exec_cmd(fileManager))
 hl.bind(mod .. " + R",      hl.dsp.exec_cmd(launcher))
+hl.bind(mod .. " + SHIFT + V", hl.dsp.exec_cmd(clipboard))
 
 -- Window management
 hl.bind(mod .. " + Q",       hl.dsp.window.close())
@@ -59,6 +61,9 @@ hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 -- Drag / resize with mouse
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- Keyboard layout: us ⇄ us (intl, dead keys)
+hl.bind(mod .. " + space", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"))
 
 -- Session
 hl.bind(mod .. " + CTRL + L",  hl.dsp.exec_cmd("loginctl lock-session"))

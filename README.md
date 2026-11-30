@@ -99,9 +99,36 @@ registro volta ao caminho normal.
 - Shell: `adwaita-shell.service` (unidade de usuário), mais `mako` para as
   notificações (o adwaita-shell ainda não desenha os pop-ups),
   `hyprpolkitagent`, `hypridle` e `hyprlock`.
+- Papel de parede: o mesmo escolhido nas Configurações do GNOME (Aparência),
+  mostrado pelo `hyprpaper`. Se for um papel de parede dinâmico, vale a
+  primeira imagem dele. Trocar no GNOME vale aqui no próximo login.
+- Teclado: `us` e `us` internacional (com acentos), como no GNOME;
+  `Super+Espaço` alterna.
 - Atalhos (em `binds.lua`): `Super+Enter` abre o terminal (ghostty, se
-  houver, ou Ptyxis); `Super+R` abre o fuzzel; `Super+Ctrl+L` bloqueia;
-  `Super+Shift+E` abre o menu de saída; `Print` tira screenshot.
+  houver, ou Ptyxis); `Super+R` abre o fuzzel; `Super+Shift+V` abre o
+  histórico da área de transferência (`cliphist`); `Super+E` abre o Nautilus;
+  `Super+Ctrl+L` bloqueia; `Super+Shift+E` abre o menu de saída; `Print` tira
+  screenshot (`Shift+Print`, de uma região).
+- Fuzzel e mako vêm com as cores da sessão (`/etc/xdg/fuzzel/fuzzel.ini` e
+  `/usr/share/tessela-os/mako/config`); `~/.config/fuzzel/fuzzel.ini` e
+  `~/.config/mako/config` têm prioridade.
+
+### A permissão do adwaita-shell
+
+O manifesto do adwaita-shell pede para rodar sem sandbox, e o Tessela só deixa
+depois de uma aprovação. Como o Tessela ainda não tem um app de Configurações
+para fazer essa pergunta, numa sessão sem barra ninguém poderia respondê-la e
+a tela ficaria vazia. Por isso, no primeiro login, `session-start` pergunta
+com uma janela (zenity). "Permitir" grava a aprovação; "Agora não" não grava
+nada, e a pergunta volta no próximo login. Para aprovar ou revogar à mão:
+
+```bash
+tessela permissions approve /usr/share/adwaita-shell
+```
+
+```bash
+tessela permissions revoke adwaita-shell tessela trust.run
+```
 
 Os serviços da sessão ficam presos a `tessela-session.target`, que só sobe
 dentro do Hyprland. No GNOME nada disso roda. **Não** rode
@@ -197,6 +224,9 @@ causa do Rust (GPUI); depois o cache de crates ajuda.
     root, com `config ok` do Hyprland e o `bootc container lint` passando.
 - **Ainda não testado num Bazzite de verdade**:
   - a ISO do `bootc-image-builder` para uma base Bazzite;
-  - a sessão de ponta a ponta no GDM: o `start-hyprland`, o adwaita-shell
-    subindo pelo `tessela-session.target` e o hypridle/hyprlock com essas
-    configurações (os `.conf` deles não têm verificação sem tela).
+  - a sessão com o adwaita-shell aprovado, e o hypridle/hyprlock com essas
+    configurações (os `.conf` deles não têm verificação sem tela). O GDM
+    abre a sessão e o Hyprland sobe (testado em 2026-11-30).
+- **Abrir o launcher do adwaita-shell por atalho.** Hoje só o botão da barra
+  abre; falta um gatilho externo no adwaita-shell. Até lá, `Super+R` abre o
+  fuzzel.

@@ -28,9 +28,15 @@ hl.monitor({
 hl.on("hyprland.start", function()
     -- adwaita-shell and the polkit agent, as user units (tessela-session.target)
     hl.exec_cmd("/usr/libexec/tessela-os/session-start")
-    -- Notification popups: adwaita-shell keeps the history, not the popups yet
-    hl.exec_cmd("mako")
+    -- The wallpaper chosen in GNOME's Settings, with hyprpaper
+    hl.exec_cmd("/usr/libexec/tessela-os/wallpaper")
+    -- Notification popups: adwaita-shell keeps the history, not the popups yet.
+    -- ~/.config/mako/config wins over the image's.
+    hl.exec_cmd("sh -c '[ -f \"${XDG_CONFIG_HOME:-$HOME/.config}/mako/config\" ] && exec mako || exec mako -c /usr/share/tessela-os/mako/config'")
     hl.exec_cmd("hypridle -c /usr/share/tessela-os/hypr/hypridle.conf")
+    -- Clipboard history for SUPER+SHIFT+V
+    hl.exec_cmd("wl-paste --type text --watch cliphist store")
+    hl.exec_cmd("wl-paste --type image --watch cliphist store")
 end)
 
 -------------------------------
@@ -87,7 +93,9 @@ hl.config({
     },
 
     input = {
-        kb_layout    = "us",
+        -- GNOME's two sources on this machine; SUPER+SPACE switches
+        kb_layout    = "us,us",
+        kb_variant   = ",intl",
         follow_mouse = 1,
         sensitivity  = 0,
         touchpad = {

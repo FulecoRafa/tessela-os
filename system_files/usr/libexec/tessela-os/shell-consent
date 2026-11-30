@@ -1,0 +1,29 @@
+#!/bin/sh
+# Run by session-start before the shell starts. adwaita-shell's manifest says
+# trust = "trusted", so Tessela asks, once, before it runs without a sandbox.
+# In a session that has no shell yet nothing can show that question (Tessela
+# has no Settings app to ask with), and the shell would fail on a black
+# screen. This asks it with zenity instead. Only the person's "Permitir"
+# approves; "Agora não" saves nothing, and the question comes back at the next
+# login. An answer already saved, yes or no, is left as it is.
+shell=/usr/share/adwaita-shell
+
+decided=$(tessela permissions list 2>/dev/null | jq -r --arg scope "$shell" \
+    '.[] | select(.app == "adwaita-shell" and .provider == "tessela" and .permission == "trust.run" and .scope == $scope) | .allow' |
+    head -n 1)
+[ -n "$decided" ] && exit 0
+
+if zenity --question --title="Tessela" --width=460 \
+    --ok-label="Permitir" --cancel-label="Agora não" \
+    --text="O <b>adwaita-shell</b> (a barra e os painéis desta sessão) pede para rodar sem sandbox, com acesso a tudo que é seu.
+
+Ele vem com o sistema, em <tt>$shell</tt>. Sem essa permissão, a sessão fica sem barra.
+
+Permitir?"; then
+    tessela permissions approve "$shell" > /dev/null
+else
+    zenity --info --title="Tessela" --width=460 \
+        --text="A barra não vai abrir. Para permitir depois, num terminal (Super+Enter):
+
+<tt>tessela permissions approve '$shell'</tt>"
+fi

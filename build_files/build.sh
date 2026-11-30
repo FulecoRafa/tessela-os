@@ -29,6 +29,8 @@ packages=(
     mako
     # What the config binds
     fuzzel grim slurp wl-clipboard playerctl
+    hyprpaper                          # the wallpaper (libexec/tessela-os/wallpaper)
+    cliphist                           # clipboard history, SUPER+SHIFT+V
     # What adwaita-services runs that Bazzite lacks
     brightnessctl cascadia-mono-fonts
 )
@@ -39,6 +41,8 @@ packages=(
 # Fedora's, which conflict. Checked by capability, so a base without them
 # fails here.
 rpm -q --whatprovides pipewire-utils wireplumber NetworkManager bluez
+# The session's scripts (libexec/tessela-os) use these from the base.
+rpm -q jq zenity python3 glib2
 
 dnf5 -y install "${packages[@]}"
 

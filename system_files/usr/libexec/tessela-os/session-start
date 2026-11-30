@@ -1,8 +1,10 @@
 #!/bin/sh
 # Run by hyprland.lua once Hyprland is up: hands the session's variables to
 # the systemd user manager and D-Bus (adwaita-shell is a user unit and needs
-# WAYLAND_DISPLAY; D-Bus-activated apps too), then starts the session's units.
+# WAYLAND_DISPLAY; D-Bus-activated apps too), asks for the shell's permission
+# if it was never answered, then starts the session's units.
 dbus-update-activation-environment --systemd \
     WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE \
     XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE
+/usr/libexec/tessela-os/shell-consent
 exec systemctl --user start tessela-session.target

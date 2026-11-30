@@ -58,17 +58,24 @@ git clone -b shared-runner https://github.com/FulecoRafa/tessela
 git clone https://github.com/FulecoRafa/adwaita-shell
 ```
 
-Construa a imagem (a primeira vez compila o Rust e baixa a base do Bazzite;
-conte com bem mais de meia hora):
+Construa a imagem como seu usuário, sem `sudo` (a primeira vez compila o Rust
+e baixa a base do Bazzite; conte com bem mais de meia hora):
 
 ```bash
-cd ~/src/tessela-os && sudo ./build.sh image
+cd ~/src/tessela-os && ./build.sh image
 ```
 
 Com NVIDIA, use a base certa:
 
 ```bash
-cd ~/src/tessela-os && sudo BASE_IMAGE=ghcr.io/ublue-os/bazzite-gnome-nvidia-open ./build.sh image
+cd ~/src/tessela-os && BASE_IMAGE=ghcr.io/ublue-os/bazzite-gnome-nvidia-open ./build.sh image
+```
+
+O `bootc` lê imagens do armazenamento do root. Copie a imagem para lá (o
+`sudo -v` pede a senha antes, para ela não se misturar à cópia):
+
+```bash
+sudo -v && podman save ghcr.io/fulecorafa/tessela-os:latest | sudo podman load
 ```
 
 Passe o sistema para ela e reinicie:
@@ -77,8 +84,12 @@ Passe o sistema para ela e reinicie:
 sudo bootc switch --transport containers-storage ghcr.io/fulecorafa/tessela-os:latest
 ```
 
-A imagem vai para o armazenamento do root, e o `bootc` a lê de lá. Nesse
-caso, `bootc upgrade` não tem de onde puxar; um `bootc switch` para o
+```bash
+systemctl reboot
+```
+
+Nesse caso, `bootc upgrade` não tem de onde puxar: para atualizar, construa
+de novo, copie e rode `sudo bootc switch` outra vez. Um `bootc switch` para o
 registro volta ao caminho normal.
 
 ## A sessão
@@ -182,9 +193,9 @@ causa do Rust (GPUI); depois o cache de crates ajuda.
     LTO thin em 8 GB de RAM;
   - num Fedora 45 amd64: a instalação dos pacotes do COPR e o
     `Hyprland --verify-config` da configuração Lua (com os `require`).
+  - num Bazzite GNOME instalado (x86_64): a build completa da imagem, sem
+    root, com `config ok` do Hyprland e o `bootc container lint` passando.
 - **Ainda não testado num Bazzite de verdade**:
-  - a build completa da imagem sobre a base do Bazzite e o
-    `bootc container lint`;
   - a ISO do `bootc-image-builder` para uma base Bazzite;
   - a sessão de ponta a ponta no GDM: o `start-hyprland`, o adwaita-shell
     subindo pelo `tessela-session.target` e o hypridle/hyprlock com essas

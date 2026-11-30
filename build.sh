@@ -30,6 +30,10 @@ TAG=${TAG:-latest}
 ENGINE=${ENGINE:-$(command -v podman > /dev/null 2>&1 && echo podman || echo docker)}
 src=$here/build/src
 
+# `sudo ./build.sh` runs git as root on checkouts the user owns, which git
+# refuses ("dubious ownership") unless the directory is marked safe.
+git() { command git -c safe.directory='*' "$@"; }
+
 sources() {
     rm -rf "$src"
     mkdir -p "$src"

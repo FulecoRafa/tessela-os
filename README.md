@@ -47,11 +47,31 @@ registro, de modo que as atualizações chegam sem um `bootc switch`.
 
 ### De uma imagem feita na própria máquina
 
-No Bazzite, com os checkouts de `tessela` e `adwaita-shell` ao lado deste:
+Serve enquanto não há imagem publicada no `ghcr.io`. Num Bazzite GNOME já
+instalado, clone os três repositórios lado a lado (o `tessela` na branch que
+o adwaita-shell acompanha):
 
 ```bash
-sudo ./build.sh image
+mkdir -p ~/src && cd ~/src
+git clone https://github.com/FulecoRafa/tessela-os
+git clone -b shared-runner https://github.com/FulecoRafa/tessela
+git clone https://github.com/FulecoRafa/adwaita-shell
 ```
+
+Construa a imagem (a primeira vez compila o Rust e baixa a base do Bazzite;
+conte com bem mais de meia hora):
+
+```bash
+cd ~/src/tessela-os && sudo ./build.sh image
+```
+
+Com NVIDIA, use a base certa:
+
+```bash
+cd ~/src/tessela-os && sudo BASE_IMAGE=ghcr.io/ublue-os/bazzite-gnome-nvidia-open ./build.sh image
+```
+
+Passe o sistema para ela e reinicie:
 
 ```bash
 sudo bootc switch --transport containers-storage ghcr.io/fulecorafa/tessela-os:latest
@@ -129,10 +149,12 @@ causa do Rust (GPUI); depois o cache de crates ajuda.
 
 ## Pendências
 
-- **As refs precisam estar no GitHub.** Hoje o `tessela` está na branch
-  `shared-runner` e o `adwaita-shell` tem 6 commits à frente de
-  `origin/master`, e o CI só enxerga o que foi enviado. Envie as branches e
-  aponte `TESSELA_REF` e `ADWAITA_SHELL_REF` para elas.
+- **O CI não roda ainda.** O GitHub Actions recusa os jobs porque a conta
+  está bloqueada por um problema de cobrança. Enquanto isso, construa na
+  própria máquina. Resolvida a cobrança, rode o workflow `build` e, com o
+  pacote público, faça `bootc switch` para `ghcr.io/fulecorafa/tessela-os:stable`
+  para receber as atualizações. As variáveis do repositório já apontam
+  `TESSELA_REF=shared-runner` e `ADWAITA_SHELL_REF=master`.
 - **Assinatura.** Sem ela, a imagem é seguida como
   `ostree-unverified-registry:`. Para assinar: `cosign generate-key-pair`, a
   chave privada no segredo `SIGNING_SECRET`, `cosign.pub` na raiz. Depois

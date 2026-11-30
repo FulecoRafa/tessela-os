@@ -83,6 +83,14 @@ with open(path, "w") as f:
 EOF
 fi
 
+# GRUB names each deployment "<PRETTY_NAME> (ostree:N)", so with Bazzite's
+# "Bazzite" every entry looks alike. The version tells a new image from the
+# rollback. Only PRETTY_NAME changes: ID, NAME and VARIANT_ID stay Bazzite's,
+# which its scripts and ujust go by. Takes effect on the next deployment.
+os_version=$(. /usr/lib/os-release && echo "${OSTREE_VERSION:-$VERSION_ID}")
+sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Tessela OS ${os_version}\"/" /usr/lib/os-release
+grep -qx "PRETTY_NAME=\"Tessela OS ${os_version}\"" /usr/lib/os-release
+
 # Tailscale and Bonjour (mDNS) come with Bazzite. avahi-daemon is already on,
 # nsswitch already has mdns4_minimal, and the FedoraWorkstation zone already
 # opens UDP 5353. tailscaled ships off, so it is turned on here; logging in is
@@ -104,3 +112,6 @@ chmod 700 "$rt"
 runuser -u nobody -- env XDG_RUNTIME_DIR="$rt" HOME="$rt" \
     Hyprland --verify-config --config /usr/share/tessela-os/hypr/hyprland.lua
 rm -rf "$rt"
+
+# dnf leaves its lock directory in /run, which bootc container lint flags.
+rm -rf /run/dnf

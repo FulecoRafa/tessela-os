@@ -76,7 +76,15 @@ with open(path, "w") as f:
 EOF
 fi
 
-# Nothing is enabled: adwaita-shell, the polkit agent and the rest start from
+# Tailscale and Bonjour (mDNS) come with Bazzite. avahi-daemon is already on,
+# nsswitch already has mdns4_minimal, and the FedoraWorkstation zone already
+# opens UDP 5353. tailscaled ships off, so it is turned on here; logging in is
+# still `sudo tailscale up` on the installed system. rpm -q fails the build if
+# a new base drops one of them.
+rpm -q tailscale avahi nss-mdns
+systemctl enable tailscaled.service avahi-daemon.service
+
+# Nothing else is enabled: adwaita-shell, the polkit agent and the rest start from
 # tessela-session.target, which only the Tessela session starts. Enabling
 # them for graphical-session.target would start them under GNOME too.
 

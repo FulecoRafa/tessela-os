@@ -97,6 +97,19 @@ dentro do Hyprland. No GNOME nada disso roda. **Não** rode
 `systemctl --user enable adwaita-shell`: isso faria o serviço subir também no
 GNOME.
 
+### Rede: Tailscale e Bonjour
+
+O Tailscale e o Bonjour (mDNS, pelo avahi) já vêm no Bazzite. A imagem liga o
+`tailscaled`, que no Bazzite vem desligado. Para entrar na sua tailnet:
+
+```bash
+sudo tailscale up
+```
+
+O Bonjour já funciona como vem: nomes `.local` resolvem (`ping mac.local`), a
+máquina responde como `<hostname>.local` e a zona do firewall deixa passar o
+mDNS (UDP 5353).
+
 ### Personalizar
 
 `tessela-session` usa `~/.config/hypr/hyprland.lua` se o arquivo existir, e

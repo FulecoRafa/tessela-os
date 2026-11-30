@@ -29,10 +29,17 @@ packages=(
     mako
     # What the config binds
     fuzzel grim slurp wl-clipboard playerctl
-    # What adwaita-services runs (most already in Bazzite)
-    pipewire-utils wireplumber NetworkManager bluez brightnessctl
-    cascadia-mono-fonts
+    # What adwaita-services runs that Bazzite lacks
+    brightnessctl cascadia-mono-fonts
 )
+
+# The rest of what adwaita-services runs is in the base, and must not be asked
+# for by name: Bazzite replaces bluez and wireplumber with Terra's builds
+# (terra-bluez, terra-wireplumber), and `dnf install bluez` would bring back
+# Fedora's, which conflict. Checked by capability, so a base without them
+# fails here.
+rpm -q --whatprovides pipewire-utils wireplumber NetworkManager bluez
+
 dnf5 -y install "${packages[@]}"
 
 # Off from here: Hyprland comes with the next image, not with a dnf on the
